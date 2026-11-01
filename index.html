@@ -70,7 +70,7 @@ if(Date.now()<until)return lockUI('Bitte '+Math.ceil((until-Date.now())/1000)+' 
 b.disabled=true;b.textContent='Prüfe …';
 try{const key=await derive(pw,s2b(META.salt),META.iter);const d=await decJ(key,await idbGet('data'));KEY=key;S=d;fails=0;startApp()}
 catch(e){fails++;until=Date.now()+Math.min(30,Math.pow(2,fails))*1000;lockUI('Passwort falsch.')}}
-function startApp(){if(!S.ann)S.ann=defAnn();document.getElementById('lock').innerHTML='';document.body.classList.remove('locked','priv');tab='home';own='Alle';cred=null;edit=null;draw()}
+function startApp(){if(!S.ann)S.ann=defAnn();if(!S.hist)S.hist=[];document.getElementById('lock').innerHTML='';document.body.classList.remove('locked','priv');tab='home';own='Alle';cred=null;edit=null;draw()}
 function lockNow(){S=null;KEY=null;lockUI('')}
 function wipe(){if(confirm('ALLE gespeicherten Daten unwiderruflich löschen?')){indexedDB.deleteDatabase('vb');localStorage.removeItem('vb');setTimeout(()=>location.reload(),300)}}
 document.addEventListener('visibilitychange',()=>{if(!KEY)return;if(document.hidden){hiddenAt=Date.now();document.body.classList.add('priv')}else{document.body.classList.remove('priv');if(Date.now()-hiddenAt>60000)lockNow()}});
@@ -84,7 +84,7 @@ else{blob=JSON.stringify({enc:1,salt:META.salt,iter:META.iter,...await encJ(KEY,
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([blob],{type:'application/json'}));a.download=name;a.click()}
 function im(e){const r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result);
 if(d.enc){const pw=prompt('Passwort dieses Backups:');if(!pw)return;d=await decJ(await derive(pw,s2b(d.salt),d.iter),d)}
-if(!d.pos)throw 0;if(!confirm('Aktuelle Daten durch das Backup ersetzen?'))return;S=d;if(!S.ann)S.ann=defAnn();save();tab='home';draw()}catch(x){alert('Datei ungültig oder Passwort falsch')}};r.readAsText(e.target.files[0]);e.target.value=''}
+if(!d.pos)throw 0;if(!confirm('Aktuelle Daten durch das Backup ersetzen?'))return;S=d;if(!S.ann)S.ann=defAnn();if(!S.hist)S.hist=[];save();tab='home';draw()}catch(x){alert('Datei ungültig oder Passwort falsch')}};r.readAsText(e.target.files[0]);e.target.value=''}
 /* ---------- Fachlogik ---------- */
 const KL=['Immobilien','Aktien','ETFs','Anleihen','Lebensversicherung','Gold','Tagesgeld','Bargeld','Krypto','Hypothek','Sonstiges'];
 const COL={Immobilien:'#0f2a43',Aktien:'#1a9b6c',ETFs:'#38b2a0',Anleihen:'#6c8ebf',Lebensversicherung:'#e0a030',Gold:'#d4b13a',Tagesgeld:'#8fb8de',Bargeld:'#a0a8b2',Krypto:'#c8453b',Hypothek:'#7a3b3b',Sonstiges:'#999'};
@@ -95,7 +95,8 @@ const VORSICHT={Immobilien:3.5,Aktien:6,ETFs:6,Anleihen:3.5,Lebensversicherung:3
 const STR={'Aktiencrash':{Aktien:-.35,ETFs:-.30,Krypto:-.6,Gold:.1},'Immobilien −20 %':{Immobilien:-.2},'Stagflation':{Aktien:-.2,ETFs:-.2,Anleihen:-.1,Immobilien:-.1,Gold:.15},'Große Krise':{Aktien:-.4,ETFs:-.35,Krypto:-.7,Immobilien:-.25,Anleihen:-.05,Gold:.1,Lebensversicherung:-.05}};
 const SC=[['Basis',0,'#0f2a43'],['Optimistisch',.02,'#1a9b6c'],['Pessimistisch',-.02,'#c8453b']];
 let tab='home',own='Alle',edit=null,cred=null,dz=0,zsub='sz',stn='Aktiencrash';
-const f=n=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:0}).format(n)+' €';
+const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
+const f=n=>nf.format(n)+' €';
 const pc=n=>(n*100).toFixed(1).replace('.',',')+' %';
 const P=()=>S.pos.filter(p=>own=='Alle'||p.owner==own);
 const md=(a,b)=>(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
@@ -103,6 +104,7 @@ const addM=(d,n)=>new Date(d.getFullYear(),d.getMonth()+Math.round(n),1);
 const fm=d=>String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 const eur=v=>{const a=Math.abs(v),s=v<0?'−':'';return a<1?'0 €':a>=1e6?s+(a/1e6).toFixed(a>=1e7?0:1).replace('.',',')+' Mio. €':s+Math.round(a/1000)+' Tsd. €'};
 function niceStep(range,target){const raw=range/target,e=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/e;return(m<=1?1:m<=2?2:m<=5?5:10)*e}
+const axY=(v,st)=>st>=500000?(v/1e6).toFixed(1).replace('.',',')+' Mio. €':st>=1000?nf.format(Math.round(v/1000))+' Tsd. €':nf.format(Math.round(v))+' €';
 function sim(R0,z,rateY,max=720){const i=z/1200,p=rateY/12;if(!(R0>0))return{ok:true,n:0,rest:[0],tot:0};
 if(!(p>R0*i))return{ok:false,rest:[R0],tot:0};let R=R0,rest=[R0],tot=0;
 for(let m=1;m<=max;m++){const it=R*i;tot+=it;R=R+it-p;if(R<=0.5){rest.push(0);return{ok:true,n:m,rest,tot}}rest.push(R)}
@@ -135,15 +137,34 @@ const liq=a.filter(p=>p.liq=='sofort').reduce((s,p)=>s+ +p.wert,0);
 const rate=l.reduce((s,p)=>s+ +(p.rate||0),0);
 const old=P().filter(p=>(Date.now()-new Date(p.datum))/864e5>90).length;
 return{A,L,N:A-L,ltv:A?L/A:0,imm:A?imm/A:0,liq,rate,old}}
-function snap(){const m=new Date().toISOString().slice(0,7);S.hist=S.hist.filter(h=>h.m!=m);S.hist.push({m,N:S.pos.filter(p=>p.typ=='a').reduce((s,p)=>s+ +p.wert,0)-S.pos.filter(p=>p.typ=='p').reduce((s,p)=>s+ +p.wert,0)});save()}
+/* Monatsstand: speichert Summe UND Einzelwerte je Position */
+function localMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function snap(){const m=localMonth(),pv={};let N=0;S.pos.forEach(p=>{const v=(p.typ=='p'?-1:1)*(+p.wert);pv[p.id]=v;N+=v});
+S.hist=S.hist.filter(h=>h.m!=m);S.hist.push({m,N,pv});S.hist.sort((a,b)=>a.m<b.m?-1:1);save()}
+function histSeries(){const ids=new Set(P().map(p=>p.id));
+return S.hist.map(h=>{let v=null;if(h.pv){v=0;for(const id in h.pv)if(ids.has(+id))v+=h.pv[id]}else if(own=='Alle')v=h.N;return v==null?null:{m:h.m,v}}).filter(Boolean)}
+function histChart(ser){const VW=360,VH=190,ML=60,MR=16,MT=22,MB=30,pw=VW-ML-MR,ph=VH-MT-MB;
+const vals=ser.map(s=>s.v);let lo=Math.min(...vals),hi=Math.max(...vals);
+if(hi-lo<1){const pad=Math.max(1000,Math.abs(hi)*.01);lo-=pad;hi+=pad}else{const pad=(hi-lo)*.15;lo-=pad;hi+=pad}
+const st=niceStep(hi-lo,4),a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st;
+const idx=m=>{const[y,mo]=m.split('-').map(Number);return y*12+mo-1};const i0=idx(ser[0].m),i1=idx(ser[ser.length-1].m),span=Math.max(1,i1-i0);
+const X=m=>ser.length==1?ML+pw/2:ML+(idx(m)-i0)/span*pw,Y=v=>MT+ph-(v-a)/((b-a)||1)*ph;let g='';
+for(let v=a;v<=b+st/2;v+=st){const y=Y(v);g+=`<line x1="${ML}" x2="${ML+pw}" y1="${y}" y2="${y}" stroke="#e3e7ec"/><text x="${ML-5}" y="${y+3}" text-anchor="end" font-size="9" fill="#6b7785">${axY(v,st)}</text>`}
+let xt='';const every=Math.max(1,Math.ceil(ser.length/6));
+ser.forEach((s,i)=>{if(i%every==0||i==ser.length-1){const[y,mo]=s.m.split('-');xt+=`<line x1="${X(s.m)}" x2="${X(s.m)}" y1="${MT+ph}" y2="${MT+ph+4}" stroke="#6b7785"/><text x="${X(s.m)}" y="${MT+ph+16}" text-anchor="middle" font-size="9" fill="#6b7785">${mo}/${y.slice(2)}</text>`}});
+const pts=ser.map(s=>X(s.m)+','+Y(s.v)).join(' ');const last=ser[ser.length-1];
+return`<svg viewBox="0 0 ${VW} ${VH}" width="100%">${g}${xt}${ser.length>1?`<polyline points="${pts}" fill="none" stroke="#0f2a43" stroke-width="2.5"/>`:''}
+${ser.map(s=>`<circle cx="${X(s.m)}" cy="${Y(s.v)}" r="4" fill="#0f2a43"/>`).join('')}
+<text x="${Math.min(X(last.m),VW-MR-30)}" y="${Y(last.v)-9}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f2a43">${f(last.v)}</text></svg>
+<div class="sub">x-Achse: Monat · y-Achse: Nettovermögen (${own}, ohne Renten/Pensionen)</div>`}
+function verlauf(){const ser=histSeries();
+if(!S.hist.length)return'<div class="sub">Noch kein Monatsstand gespeichert. Mit „Monatsstand speichern" entsteht der Verlauf.</div>';
+if(!ser.length)return'<div class="sub">Für diesen Filter liegen keine Einzelwerte vor (ältere Monatsstände enthalten nur die Gesamtsumme). Bitte neu speichern.</div>';
+return histChart(ser)+(ser.length<2?'<div class="sub">Ein Punkt gespeichert. Ab dem zweiten Monat entsteht eine Linie.</div>':'')}
 function donut(items){const T=items.reduce((s,i)=>s+i[1],0);if(!T)return'';let a=-Math.PI/2,r=70,c=90,out='';
 items.forEach(([n,v])=>{const d=v/T*2*Math.PI,x1=c+r*Math.cos(a),y1=c+r*Math.sin(a),x2=c+r*Math.cos(a+d-.001),y2=c+r*Math.sin(a+d-.001);
 out+=`<path d="M${x1} ${y1}A${r} ${r} 0 ${d>Math.PI?1:0} 1 ${x2} ${y2}" stroke="${COL[n]||'#999'}" stroke-width="28" fill="none"/>`;a+=d});
 return`<svg viewBox="0 0 180 180" width="190" style="display:block;margin:auto">${out}<text x="90" y="95" text-anchor="middle" font-size="13" fill="#6b7785">Aktiva</text></svg>`}
-function spark(){const h=S.hist;if(h.length<2)return'<div class="sub">Verlauf entsteht mit jedem Monats-Update.</div>';
-const mx=Math.max(...h.map(x=>x.N)),mn=Math.min(...h.map(x=>x.N)),w=300,hh=70;
-const pts=h.map((x,i)=>`${i*w/(h.length-1)},${hh-(x.N-mn)/((mx-mn)||1)*hh}`).join(' ');
-return`<svg viewBox="0 0 300 80" width="100%"><polyline points="${pts}" fill="none" stroke="#0f2a43" stroke-width="2.5"/></svg>`}
 function bindAmpel(c){if(!c.bd)return{col:'#a0a8b2',txt:'Zinsbindung fehlt'};const mo=md(new Date(),c.bd);
 if(mo<0)return{col:'var(--r)',txt:'Zinsbindung abgelaufen'};
 return{col:mo<=24?'var(--r)':mo<=60?'var(--o)':'var(--g)',txt:'Zinsbindung bis '+fm(c.bd)+' ('+(mo/12).toFixed(1).replace('.',',')+' J.)'}}
@@ -161,7 +182,7 @@ ${miss?`<div class="sub">${miss} Kredit(e) ohne Zins/Rate – bitte ergänzen.</
 function home(){if(!S.pos.length)return`<div class="card"><h3>Willkommen</h3><div class="sub">Noch keine Daten. Lege Positionen an oder importiere ein Backup unter „Daten".</div>
 <button class="btn" onclick="edit=null;tab='form';draw()">Erste Position anlegen</button><button class="btn s" onclick="tab='dat';draw()">Backup importieren</button></div>`;
 const k=kpi();const ampel=(v,g,y)=>v<=g?'var(--g)':v<=y?'var(--o)':'var(--r)';
-return`<div class="card"><div class="sub">Nettovermögen · ${own} · ohne Renten/Pensionen</div><div class="big">${f(k.N)}</div>${spark()}</div>
+return`<div class="card"><div class="sub">Nettovermögen · ${own} · ohne Renten/Pensionen</div><div class="big">${f(k.N)}</div><h3 style="margin-top:12px">Verlauf</h3>${verlauf()}</div>
 <div class="grid"><div class="k"><span class="sub">Aktiva</span><b>${f(k.A)}</b></div><div class="k"><span class="sub">Passiva</span><b class="neg">${f(k.L)}</b></div>
 <div class="k"><span class="sub"><i class="dot" style="background:${ampel(k.ltv,.3,.5)}"></i>Verschuldung</span><b>${pc(k.ltv)}</b></div>
 <div class="k"><span class="sub"><i class="dot" style="background:${ampel(k.imm,.4,.6)}"></i>Immobilienanteil</span><b>${pc(k.imm)}</b></div>
@@ -170,7 +191,7 @@ return`<div class="card"><div class="sub">Nettovermögen · ${own} · ohne Rente
 ${credCard()}
 ${k.old?`<div class="card"><span class="warn">${k.old} Position(en) älter als 90 Tage</span></div>`:''}
 <button class="btn" onclick="edit=null;tab='form';draw()">+ Neue Position</button>
-<button class="btn s" onclick="snap();alert('Monatsstand gespeichert')">Monatsstand speichern</button>`}
+<button class="btn s" onclick="snap();alert('Monatsstand gespeichert');draw()">Monatsstand speichern</button>`}
 function bil(){const g=t=>P().filter(p=>p.typ==t).sort((a,b)=>b.wert-a.wert).map(p=>`<div class="row" onclick="edit=${p.id};tab='form';draw()"><div>${p.name}<small>${p.klasse} · ${p.owner} · ${p.liq} · ${p.datum}</small></div><b>${t=='p'?'−':''}${f(p.wert)}</b></div>`).join('')||'<div class="sub">Keine Einträge</div>';
 const k=kpi();return`<button class="btn" style="margin:0 0 12px" onclick="edit=null;tab='form';draw()">+ Neue Position</button><div class="card"><h3>Aktiva · ${f(k.A)}</h3>${g('a')}</div><div class="card"><h3>Passiva · ${f(k.L)}</h3>${g('p')}</div>
 <div class="card"><div class="row tot"><span>Nettovermögen</span><span>${f(k.N)}</span></div></div>`}

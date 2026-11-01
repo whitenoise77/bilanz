@@ -25,6 +25,7 @@ h3{margin:4px 0 8px;font-size:15px}.bar{height:8px;border-radius:4px;background:
 .warn{font-size:12px;padding:3px 8px;border-radius:10px;background:#fdf3dc;color:#8a5d00}
 table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--m);font-weight:500;text-align:right;padding:6px 2px}td{text-align:right;padding:8px 2px;border-top:1px solid #eef0f3}th:first-child,td:first-child{text-align:left}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bar.lg{height:14px;border-radius:7px}
 #lock{display:none;min-height:100vh;background:var(--p);padding-top:8vh}
 body.locked{padding-bottom:0;background:var(--p)}body.locked #lock{display:block}body.locked header,body.locked main,body.locked nav{display:none}
 body.priv header,body.priv main,body.priv nav{visibility:hidden}
@@ -90,6 +91,7 @@ const KL=['Immobilien','Aktien','ETFs','Anleihen','Lebensversicherung','Gold','T
 const COL={Immobilien:'#0f2a43',Aktien:'#1a9b6c',ETFs:'#38b2a0',Anleihen:'#6c8ebf',Lebensversicherung:'#e0a030',Gold:'#d4b13a',Tagesgeld:'#8fb8de',Bargeld:'#a0a8b2',Krypto:'#c8453b',Hypothek:'#7a3b3b',Sonstiges:'#999'};
 const OW=['Alle','Sascha','Janina','Gemeinsam'],LQ=['sofort','mittel','gebunden'];
 const RISK=['Aktien','ETFs','Immobilien','Krypto','Gold'];
+const EQ=['Aktien','ETFs'];
 const defAnn=()=>({infl:.02,years:30,spar:0,rs:.05,auf:0,ret:{Immobilien:.04,Aktien:.07,ETFs:.06,Anleihen:.03,Lebensversicherung:.035,Gold:.03,Tagesgeld:.015,Bargeld:0,Krypto:.1,Sonstiges:.02}});
 const VORSICHT={Immobilien:3.5,Aktien:6,ETFs:6,Anleihen:3.5,Lebensversicherung:3,Gold:2.5,Tagesgeld:1.5,Bargeld:0,Krypto:5,Sonstiges:2};
 const STR={'Aktiencrash':{Aktien:-.35,ETFs:-.30,Krypto:-.6,Gold:.1},'Immobilien −20 %':{Immobilien:-.2},'Stagflation':{Aktien:-.2,ETFs:-.2,Anleihen:-.1,Immobilien:-.1,Gold:.15},'Große Krise':{Aktien:-.4,ETFs:-.35,Krypto:-.7,Immobilien:-.25,Anleihen:-.05,Gold:.1,Lebensversicherung:-.05}};
@@ -133,11 +135,11 @@ return{rows,nb:A0-L,na:A1-L,ltvB:A0?L/A0:0,ltvA:A1?L/A1:0,liqB,liqA}}
 function kpi(){const a=P().filter(p=>p.typ=='a'),l=P().filter(p=>p.typ=='p');
 const A=a.reduce((s,p)=>s+ +p.wert,0),L=l.reduce((s,p)=>s+ +p.wert,0);
 const imm=a.filter(p=>p.klasse=='Immobilien').reduce((s,p)=>s+ +p.wert,0);
+const eq=a.filter(p=>EQ.includes(p.klasse)).reduce((s,p)=>s+ +p.wert,0);
 const liq=a.filter(p=>p.liq=='sofort').reduce((s,p)=>s+ +p.wert,0);
 const rate=l.reduce((s,p)=>s+ +(p.rate||0),0);
 const old=P().filter(p=>(Date.now()-new Date(p.datum))/864e5>90).length;
-return{A,L,N:A-L,ltv:A?L/A:0,imm:A?imm/A:0,liq,rate,old}}
-/* Monatsstand: speichert Summe UND Einzelwerte je Position */
+return{A,L,N:A-L,ltv:A?L/A:0,imm:A?imm/A:0,eq,eqA:A?eq/A:0,fin:A-imm,eqF:(A-imm)>0?eq/(A-imm):0,liq,rate,old}}
 function localMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function snap(){const m=localMonth(),pv={};let N=0;S.pos.forEach(p=>{const v=(p.typ=='p'?-1:1)*(+p.wert);pv[p.id]=v;N+=v});
 S.hist=S.hist.filter(h=>h.m!=m);S.hist.push({m,N,pv});S.hist.sort((a,b)=>a.m<b.m?-1:1);save()}
@@ -161,6 +163,15 @@ function verlauf(){const ser=histSeries();
 if(!S.hist.length)return'<div class="sub">Noch kein Monatsstand gespeichert. Mit „Monatsstand speichern" entsteht der Verlauf.</div>';
 if(!ser.length)return'<div class="sub">Für diesen Filter liegen keine Einzelwerte vor (ältere Monatsstände enthalten nur die Gesamtsumme). Bitte neu speichern.</div>';
 return histChart(ser)+(ser.length<2?'<div class="sub">Ein Punkt gespeichert. Ab dem zweiten Monat entsteht eine Linie.</div>':'')}
+function aktienCard(k){const eqPos=P().filter(p=>p.typ=='a'&&EQ.includes(p.klasse)).sort((a,b)=>b.wert-a.wert);
+return`<div class="card" style="margin-top:12px" onclick="tab='alloc';draw()"><h3>Aktienanteil</h3>
+<div class="sub">Aktien + ETFs: <b>${f(k.eq)}</b></div>
+<div class="row" style="border:0;padding-bottom:4px"><span>an allen Aktiva (${f(k.A)})</span><b>${pc(k.eqA)}</b></div>
+<div class="bar lg"><i style="width:${Math.min(100,k.eqA*100)}%;background:var(--g)"></i></div>
+<div class="row" style="border:0;padding-bottom:4px;margin-top:6px"><span>am Finanzvermögen ohne Immobilien (${f(k.fin)})</span><b>${pc(k.eqF)}</b></div>
+<div class="bar lg"><i style="width:${Math.min(100,k.eqF*100)}%;background:var(--g)"></i></div>
+${eqPos.length?`<div class="sub" style="margin-top:10px">${eqPos.map(p=>p.name+': '+f(p.wert)).join(' · ')}</div>`:''}
+<div class="sub" style="margin-top:6px">Als Aktienanteil zählen die Klassen „Aktien" und „ETFs". Fondsbasierte Verträge (z. B. Riester) sind nur enthalten, wenn sie als Aktien erfasst sind.</div></div>`}
 function donut(items){const T=items.reduce((s,i)=>s+i[1],0);if(!T)return'';let a=-Math.PI/2,r=70,c=90,out='';
 items.forEach(([n,v])=>{const d=v/T*2*Math.PI,x1=c+r*Math.cos(a),y1=c+r*Math.sin(a),x2=c+r*Math.cos(a+d-.001),y2=c+r*Math.sin(a+d-.001);
 out+=`<path d="M${x1} ${y1}A${r} ${r} 0 ${d>Math.PI?1:0} 1 ${x2} ${y2}" stroke="${COL[n]||'#999'}" stroke-width="28" fill="none"/>`;a+=d});
@@ -174,7 +185,7 @@ const sum=info.reduce((s,x)=>s+(x.c.has?x.c.heute:+x.p.wert),0);
 const dates=ok.filter(x=>x.c.bd).sort((a,b)=>a.c.bd-b.c.bd);
 const frei=ok.filter(x=>x.c.frei).map(x=>x.c.frei);const last=frei.length==ok.length&&ok.length?new Date(Math.max(...frei)):null;
 const miss=info.length-ok.length;const nb=dates[0]?bindAmpel(dates[0].c):null;
-return`<div class="card" style="margin-top:12px" onclick="tab='kred';draw()"><h3>Kredite</h3>
+return`<div class="card" onclick="tab='kred';draw()"><h3>Kredite</h3>
 <div class="row"><span>Restschuld heute (geschätzt)</span><b>${f(sum)}</b></div>
 ${nb?`<div class="row"><span><i class="dot" style="background:${nb.col}"></i>Nächste Zinsbindung</span><span>${dates[0].p.name}: ${nb.txt}</span></div>`:''}
 ${last?`<div class="row"><span>Schuldenfrei (alle Kredite)</span><b>${fm(last)}</b></div>`:''}
@@ -188,6 +199,7 @@ return`<div class="card"><div class="sub">Nettovermögen · ${own} · ohne Rente
 <div class="k"><span class="sub"><i class="dot" style="background:${ampel(k.imm,.4,.6)}"></i>Immobilienanteil</span><b>${pc(k.imm)}</b></div>
 <div class="k"><span class="sub">Sofort verfügbar</span><b>${f(k.liq)}</b></div>
 <div class="k"><span class="sub">Kreditraten p.a.</span><b>${f(k.rate)}</b></div></div>
+${aktienCard(k)}
 ${credCard()}
 ${k.old?`<div class="card"><span class="warn">${k.old} Position(en) älter als 90 Tage</span></div>`:''}
 <button class="btn" onclick="edit=null;tab='form';draw()">+ Neue Position</button>

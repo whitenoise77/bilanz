@@ -8,7 +8,7 @@ header{background:var(--p);color:#fff;padding:14px 16px 12px;position:sticky;top
 header h1{margin:0;font-size:18px}.seg{display:flex;gap:6px;margin-top:8px}
 .seg button{flex:1;padding:7px;border:0;border-radius:16px;background:#ffffff22;color:#fff;font-size:13px}
 .seg button.on{background:#fff;color:var(--p);font-weight:600}
-.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#e8ebf0;color:var(--p);font-size:13px}.tabs button.on{background:var(--p);color:#fff}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#e8ebf0;color:var(--p);font-size:13px;white-space:nowrap}.tabs button.on{background:var(--p);color:#fff}
 main{padding:12px}.card{background:var(--c);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
 .big{font-size:32px;font-weight:700}.sub{color:var(--m);font-size:13px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.k{background:var(--c);border-radius:12px;padding:12px;box-shadow:0 1px 3px #0001}
@@ -17,12 +17,13 @@ main{padding:12px}.card{background:var(--c);border-radius:14px;padding:14px;marg
 .row:last-child{border:0}.row small{color:var(--m);display:block}.neg{color:var(--r)}.pos{color:var(--g)}
 .row.tot{border-top:2px solid var(--p);border-bottom:0;font-weight:700;margin-top:2px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e6eb;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:12px 2px;font-size:11px;color:var(--m)}nav button.on{color:var(--p);font-weight:700}
+nav button{flex:1;border:0;background:none;padding:12px 0;font-size:10px;color:var(--m)}nav button.on{color:var(--p);font-weight:700}
 label{display:block;font-size:12px;color:var(--m);margin:10px 0 3px}input,select,textarea{width:100%;padding:11px;border:1px solid #d5dae1;border-radius:10px;font-size:16px;background:#fff}
 input[type=checkbox]{width:auto}
 .btn{width:100%;padding:13px;border:0;border-radius:12px;background:var(--p);color:#fff;font-size:16px;margin-top:14px}.btn.s{background:#e8ebf0;color:var(--p)}.btn.d{background:#fbe9e7;color:var(--r)}.btn:disabled{opacity:.5}
 h3{margin:4px 0 8px;font-size:15px}.bar{height:8px;border-radius:4px;background:#e8ebf0;overflow:hidden}.bar i{display:block;height:100%}
-.warn{font-size:12px;padding:3px 8px;border-radius:10px;background:#fdf3dc;color:#8a5d00}
+.warn{font-size:12px;padding:3px 8px;border-radius:10px;background:#fdf3dc;color:#8a5d00;display:inline-block;margin:2px 0}
+.warnbox{background:#fdf3dc;color:#6b4a00;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--m);font-weight:500;text-align:right;padding:6px 2px}td{text-align:right;padding:8px 2px;border-top:1px solid #eef0f3}th:first-child,td:first-child{text-align:left}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bar.lg{height:14px;border-radius:7px}
@@ -71,7 +72,8 @@ if(Date.now()<until)return lockUI('Bitte '+Math.ceil((until-Date.now())/1000)+' 
 b.disabled=true;b.textContent='Prüfe …';
 try{const key=await derive(pw,s2b(META.salt),META.iter);const d=await decJ(key,await idbGet('data'));KEY=key;S=d;fails=0;startApp()}
 catch(e){fails++;until=Date.now()+Math.min(30,Math.pow(2,fails))*1000;lockUI('Passwort falsch.')}}
-function startApp(){if(!S.ann)S.ann=defAnn();if(!S.hist)S.hist=[];document.getElementById('lock').innerHTML='';document.body.classList.remove('locked','priv');tab='home';own='Alle';cred=null;edit=null;draw()}
+function ensure(){if(!S.ann)S.ann=defAnn();if(!S.hist)S.hist=[];if(!S.cl||S.cl.v!==2)S.cl=defCl()}
+function startApp(){ensure();document.getElementById('lock').innerHTML='';document.body.classList.remove('locked','priv');tab='home';own='Alle';cred=null;edit=null;draw()}
 function lockNow(){S=null;KEY=null;lockUI('')}
 function wipe(){if(confirm('ALLE gespeicherten Daten unwiderruflich löschen?')){indexedDB.deleteDatabase('vb');localStorage.removeItem('vb');setTimeout(()=>location.reload(),300)}}
 document.addEventListener('visibilitychange',()=>{if(!KEY)return;if(document.hidden){hiddenAt=Date.now();document.body.classList.add('priv')}else{document.body.classList.remove('priv');if(Date.now()-hiddenAt>60000)lockNow()}});
@@ -85,7 +87,8 @@ else{blob=JSON.stringify({enc:1,salt:META.salt,iter:META.iter,...await encJ(KEY,
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([blob],{type:'application/json'}));a.download=name;a.click()}
 function im(e){const r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result);
 if(d.enc){const pw=prompt('Passwort dieses Backups:');if(!pw)return;d=await decJ(await derive(pw,s2b(d.salt),d.iter),d)}
-if(!d.pos)throw 0;if(!confirm('Aktuelle Daten durch das Backup ersetzen?'))return;S=d;if(!S.ann)S.ann=defAnn();if(!S.hist)S.hist=[];save();tab='home';draw()}catch(x){alert('Datei ungültig oder Passwort falsch')}};r.readAsText(e.target.files[0]);e.target.value=''}
+if(!d.pos)throw 0;if(!confirm('Aktuelle Daten durch das Backup ersetzen?'))return;S=d;ensure();save();tab='home';draw()}catch(x){alert('Datei ungültig oder Passwort falsch')}};r.readAsText(e.target.files[0]);e.target.value=''}
+function imCl(e){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.cl||!d.cl.items||d.cl.v!==2)throw 0;if(!confirm('Modul Ansprüche (Personen, Ansprüche, Annahmen) durch die Datei ersetzen? Bilanzpositionen bleiben unverändert.'))return;S.cl=Object.assign(defCl(),d.cl);ensure();save();rsub='ue';draw()}catch(x){alert('Datei ungültig')}};r.readAsText(e.target.files[0]);e.target.value=''}
 /* ---------- Fachlogik ---------- */
 const KL=['Immobilien','Aktien','ETFs','Anleihen','Lebensversicherung','Gold','Tagesgeld','Bargeld','Krypto','Hypothek','Sonstiges'];
 const COL={Immobilien:'#0f2a43',Aktien:'#1a9b6c',ETFs:'#38b2a0',Anleihen:'#6c8ebf',Lebensversicherung:'#e0a030',Gold:'#d4b13a',Tagesgeld:'#8fb8de',Bargeld:'#a0a8b2',Krypto:'#c8453b',Hypothek:'#7a3b3b',Sonstiges:'#999'};
@@ -96,7 +99,7 @@ const defAnn=()=>({infl:.02,years:30,spar:0,rs:.05,auf:0,ret:{Immobilien:.04,Akt
 const VORSICHT={Immobilien:3.5,Aktien:6,ETFs:6,Anleihen:3.5,Lebensversicherung:3,Gold:2.5,Tagesgeld:1.5,Bargeld:0,Krypto:5,Sonstiges:2};
 const STR={'Aktiencrash':{Aktien:-.35,ETFs:-.30,Krypto:-.6,Gold:.1},'Immobilien −20 %':{Immobilien:-.2},'Stagflation':{Aktien:-.2,ETFs:-.2,Anleihen:-.1,Immobilien:-.1,Gold:.15},'Große Krise':{Aktien:-.4,ETFs:-.35,Krypto:-.7,Immobilien:-.25,Anleihen:-.05,Gold:.1,Lebensversicherung:-.05}};
 const SC=[['Basis',0,'#0f2a43'],['Optimistisch',.02,'#1a9b6c'],['Pessimistisch',-.02,'#c8453b']];
-let tab='home',own='Alle',edit=null,cred=null,dz=0,zsub='sz',stn='Aktiencrash';
+let tab='home',own='Alle',edit=null,cred=null,dz=0,zsub='sz',stn='Aktiencrash',rsub='ue',redit=null;
 const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
 const f=n=>nf.format(n)+' €';
 const pc=n=>(n*100).toFixed(1).replace('.',',')+' %';
@@ -190,20 +193,222 @@ return`<div class="card" onclick="tab='kred';draw()"><h3>Kredite</h3>
 ${nb?`<div class="row"><span><i class="dot" style="background:${nb.col}"></i>Nächste Zinsbindung</span><span>${dates[0].p.name}: ${nb.txt}</span></div>`:''}
 ${last?`<div class="row"><span>Schuldenfrei (alle Kredite)</span><b>${fm(last)}</b></div>`:''}
 ${miss?`<div class="sub">${miss} Kredit(e) ohne Zins/Rate – bitte ergänzen.</div>`:''}</div>`}
+/* ---------- Modul Ansprüche (Version 2, nach Excel-Modul v1) ---------- */
+const TYPEN=['Gesetzl. Rente','Betriebsrente','Beamtenpension','Riester','Kapital-LV'];
+const QX={"m":[1.610397e-05,1.776207e-05,1.959088e-05,2.160799e-05,2.383278e-05,2.628664e-05,2.899315e-05,3.197831e-05,3.527083e-05,3.890234e-05,4.290775e-05,4.732555e-05,5.219819e-05,5.757251e-05,6.350015e-05,7.003807e-05,7.724911e-05,8.520255e-05,9.397483e-05,0.0001036502,0.0001143217,0.0001260919,0.0001390738,0.0001533921,0.0001691844,0.0001866025,0.0002058136,0.0002270024,0.0002503722,0.0002761477,0.0003045763,0.0003359311,0.0003705131,0.0004086543,0.000450721,0.000497117,0.0005482875,0.0006047236,0.0006669669,0.0007356144,0.0008113246,0.0008948234,0.0009869114,0.001088471,0.001200476,0.001323998,0.001460221,0.001610449,0.001776118,0.001958813,0.002160279,0.002382443,0.002627423,0.002897558,0.003195421,0.00352385,0.00388597,0.004285221,0.004725396,0.005210666,0.005745627,0.006335335,0.006985355,0.00770181,0.008491434,0.009361631,0.01032054,0.0113771,0.01254115,0.01382346,0.01523586,0.01679135,0.01850414,0.02038983,0.02246547,0.02474972,0.02726298,0.0300275,0.03306755,0.03640957,0.04008229,0.04411693,0.04854733,0.05341008,0.0587447,0.06459373,0.07100284,0.07802094,0.08570017,0.09409592,0.1032667,0.1132742,0.1241825,0.1360585,0.1489705,0.1629883,0.1781818,0.1946201,0.2123698,0.2314937,0.2520486,0.2740829,0.2976338,0.3227245,0.3493604,0.3775256,0.4071789,0.4382498,0.4706346,0.504193,1.0],"w":[1.155265e-05,1.274214e-05,1.40541e-05,1.550113e-05,1.709716e-05,1.885752e-05,2.079912e-05,2.294063e-05,2.530263e-05,2.790782e-05,3.078124e-05,3.395051e-05,3.744609e-05,4.130156e-05,4.555399e-05,5.024424e-05,5.541738e-05,6.112313e-05,6.741633e-05,7.435744e-05,8.201318e-05,9.04571e-05,9.977035e-05,0.0001100424,0.000121372,0.000133868,0.0001476504,0.0001628516,0.0001796178,0.0001981099,0.0002185056,0.0002410008,0.0002658117,0.0002931764,0.0003233577,0.0003566456,0.0003933596,0.0004338522,0.0004785122,0.0005277681,0.0005820928,0.0006420074,0.0007080869,0.000780965,0.0008613407,0.0009499846,0.001047746,0.001155563,0.001274467,0.001405597,0.001550209,0.001709687,0.001885555,0.002079495,0.00229336,0.002529192,0.002789241,0.003075987,0.003392161,0.003740773,0.004125138,0.004548907,0.005016098,0.005531139,0.0060989,0.006724744,0.007414569,0.008174865,0.009012768,0.009936123,0.01095355,0.01207452,0.01330944,0.01466972,0.01616788,0.01781766,0.01963409,0.02163365,0.02383436,0.02625593,0.02891986,0.03184962,0.03507079,0.03861119,0.04250106,0.04677319,0.05146308,0.05660911,0.06225261,0.06843804,0.07521303,0.08262846,0.09073847,0.09960038,0.1092746,0.1198244,0.1313156,0.143816,0.1573951,0.1721226,0.1880681,0.2052995,0.2238813,0.2438728,0.265326,0.2882829,0.3127725,0.3388075,0.3663807,0.3954613,1.0]};
+const defTarif=()=>({gfb:12348,z2:17799,z3:69878,z4:277825,k2:914.51,c2:1400,k3:173.1,c3:2397,a3:1034.87,s4:.42,d4:11135.63,s5:.45,d5:19470.38});
+const defCl=()=>({v:2,persons:{Sascha:{gj:'',sex:'m',ag:67},Janina:{gj:'',sex:'w',ag:67}},
+par:{stj:'',szen:'Pessimistisch',st95:false,test:false,veranl:'Zusammen',maxAge:110,gA:0,sA:.5,pA:1,zus:8.75,deck:50,beih:70,bant:84,bst:.5,vb:2040,vp:7.2,va:.4,vm:540,vma:30,vz:162,vza:9,abz:100,tarif:defTarif(),
+sz:{Basis:{zins:0,anp:0,steuer:0,mort:1,tz:20},Optimistisch:{zins:-.5,anp:.5,steuer:-2,mort:.9,tz:10},Pessimistisch:{zins:.5,anp:-.5,steuer:2,mort:1.1,tz:23}},schock:{zins:0,anp:0,steuer:0,mort:1}},
+zins:Array(30).fill(2.5),qx:{Sascha:QX.m.slice(),Janina:QX.w.slice()},items:[],
+pkv:{Sascha:{kv:'',pv:'',dyn:'',basis:2026,zus:'',beg:'',beih:'n/a',quelle:'',stand:'',q:''},Janina:{kv:'',pv:'',dyn:'',basis:2026,zus:0,beg:'',beih:'',quelle:'',stand:'',q:''}},
+est:{bez:'',fak:'',dienst:'',tz:'',tzN:16,tzD:28,satz:1.79375,maxS:71.75,minS:35,extra:'10,20,23'}});
+const SZN=['Basis','Optimistisch','Pessimistisch'];
+const tarif=(z,p)=>{if(z<=p.gfb)return 0;if(z<=p.z2){const y=(z-p.gfb)/1e4;return(p.k2*y+p.c2)*y}if(z<=p.z3){const y=(z-p.z2)/1e4;return(p.k3*y+p.c3)*y+p.a3}return z<=p.z4?p.s4*z-p.d4:p.s5*z-p.d5};
+function estCalc(pb,tzY,y0){const E=S.cl.est,bez=+E.bez,d=+E.dienst,z=+E.tz;if(!(bez>0)||!d||!z||!pb)return{ok:false,brut:0};
+const q=(+E.tzN)/(+E.tzD)||1,B11=z-d,B12=y0-z+1,B13=pb-(y0+1),B14=Math.max(0,Math.min(tzY,B13)),eq=B11+B12*q+B14*q+(B13-B14),raw=eq*(+E.satz)/100,sat=Math.max(Math.min(raw,(+E.maxS)/100),(+E.minS)/100);
+return{ok:true,B11,B12,B13,B14,eq,raw,sat,brut:sat*bez*((+E.fak)||1)}}
+function clModel(o){o=o||{};const C=S.cl,Pa=C.par,szn=o.szen||Pa.szen,sz=Pa.sz[szn],sk=o.schock||Pa.schock;
+const test=o.test!=null?o.test:Pa.test,st95=o.st95!=null?o.st95:Pa.st95;
+const J4=(sz.zins+sk.zins)/100,J5=(sz.anp+sk.anp)/100,J6=(sz.steuer+sk.steuer)/100,J7=sz.mort*sk.mort,J8=sz.tz;
+const y0=+Pa.stj||new Date().getFullYear(),maxA=+Pa.maxAge||110,NT=70;
+const per={};['Sascha','Janina'].forEach(n=>{const p=C.persons[n],gj=+p.gj;per[n]={gj,ok:gj>0,beg:gj+(+p.ag||67),lx:null};
+if(gj>0){const q=C.qx[n],l=[1e5];for(let a=0;a<110;a++)l.push(l[a]*(1-Math.min(1,(q[a]||0)*J7)));per[n].lx=l}});
+const sv=(n,yr)=>{const p=per[n],age=yr-p.gj;if(test||st95)return age<=95?1:0;if(age>maxA||age<0||age>110)return 0;const a0=y0-p.gj;return p.lx[age]/p.lx[Math.max(0,Math.min(110,a0))]};
+const zk=t=>(+C.zins[Math.max(1,Math.min(t,30))-1]||0)/100;
+const auf=c=>test?0:(c=='G'?Pa.gA:c=='S'?Pa.sA:Pa.pA)/100;
+const its=C.items.map(it=>{const p=per[it.owner]||{ok:false};const beg=p.ok?(+it.beg>0?+it.beg:p.beg):0;
+const J=it.est?(p.ok?estCalc(beg,J8,y0).brut:0):(it.monat!==''&&it.monat!=null?+it.monat:null);
+const einm=(+it.einm||0)/100,hasK=it.kap!==''&&it.kap!=null;
+const N=J!=null?J:((hasK&&it.umw!==''&&it.umw!=null)?(+it.kap)*(1-einm)*(+it.umw/100)/12:0),O=hasK?(+it.kap)*einm:0;
+let R;if(it.stpf!==''&&it.stpf!=null)R=+it.stpf/100;else if(it.typ=='Gesetzl. Rente')R=Math.min(1,Pa.bant/100+Pa.bst/100*(beg-y0));
+else if(it.typ=='Beamtenpension'){const d=Math.max(0,beg-Pa.vb);R=N==0?0:1-(Math.min(Math.max(0,Pa.vp/100-Pa.va/100*d)*N*12,Math.max(0,Pa.vm-Pa.vma*d))+Math.max(0,Pa.vz-Pa.vza*d))/(N*12)}
+else R=it.typ=='Kapital-LV'?0:1;
+return{it,p,beg,N,O,R,SE:(it.typ=='Riester'||it.typ=='Betriebsrente')?1:0,g:test?0:((+it.anp||0)/100+J5)}});
+const tb={Sascha:0,Janina:0};its.forEach(x=>{tb[x.it.owner]=(tb[x.it.owner]||0)+x.N*12*x.R});
+const zusE=n=>{const k=C.pkv[n];return(k.zus!==''&&k.zus!=null)?+k.zus/100:(n=='Sascha'?Pa.zus/100:0)};
+const pkvNet={};['Sascha','Janina'].forEach(n=>{const k=C.pkv[n],kv=+k.kv||0,pv=+k.pv||0,ng=its.filter(x=>x.it.owner==n&&x.it.typ=='Gesetzl. Rente').reduce((s,x)=>s+x.N,0);pkvNet[n]=(kv+pv)*12-Math.min(zusE(n)*ng*12,Pa.deck/100*kv*12)});
+const ab=Pa.abz/100,abP={Sascha:pkvNet.Sascha*ab,Janina:pkvNet.Janina*ab};
+const D15=tb.Sascha+tb.Janina,D19=Math.floor(Math.max(0,D15-abP.Sascha-abP.Janina)),zvS=Math.floor(Math.max(0,tb.Sascha-abP.Sascha)),zvJ=Math.floor(Math.max(0,tb.Janina-abP.Janina));
+const taxTot=Pa.veranl=='Zusammen'?2*tarif(Math.floor(D19/2),Pa.tarif):tarif(zvS,Pa.tarif)+tarif(zvJ,Pa.tarif);
+const avg=D15==0?0:taxTot/D15,eff=test?0:Math.max(0,avg+J6);
+const fl=its.map(x=>{const n=x.it.owner,a=auf(x.it.cls),r={br:[],nt:[],S:[],DF:[],rt:[]};
+for(let t=0;t<=NT;t++){const yr=y0+t;if(!x.p.ok){r.br.push(0);r.nt.push(0);r.S.push(0);r.DF.push(1);r.rt.push(0);continue}
+const rente=(yr>=x.beg&&(yr-x.p.gj)<=maxA)?x.N*12*Math.pow(1+x.g,t):0,ein=yr==x.beg?x.O:0,S_=sv(n,yr),DF=test?1:1/Math.pow(1+zk(t)+a+J4,t);
+r.rt.push(rente);r.S.push(S_);r.DF.push(DF);r.br.push((rente*S_+ein)*DF);r.nt.push((rente*S_*(1-eff*x.R)+ein*(1-eff*x.SE))*DF)}
+return r});
+const pk=['Sascha','Janina'].map(n=>{const k=C.pkv[n],p=per[n],kv=+k.kv||0,pv=+k.pv||0,dyn=(+k.dyn||0)/100,bj=+k.basis||y0,beg=+k.beg>0?+k.beg:(p.ok?p.beg:0),zus=zusE(n);
+const r={n,cost:[],S:[],DF:[],pvf:[],zus:[],ges:[]};
+for(let t=0;t<=NT;t++){const yr=y0+t;let ges=0;its.forEach((x,i)=>{if(x.it.owner==n&&x.it.typ=='Gesetzl. Rente')ges+=fl[i].rt[t]});
+let c=0,zz=0;if(p.ok&&yr>=beg&&(yr-p.gj)<=maxA){const dd=Math.pow(1+dyn,yr-bj);zz=Math.min(zus*ges,Pa.deck/100*kv*12*dd);c=-(kv+pv)*12*dd+zz}
+const S_=p.ok?sv(n,yr):0,DF=test?1:1/Math.pow(1+zk(t)+J4,t);r.cost.push(c);r.S.push(S_);r.DF.push(DF);r.pvf.push(c*S_*DF);r.zus.push(zz);r.ges.push(ges)}
+r.pv=r.pvf.reduce((s,v)=>s+v,0);r.miss=!(+k.kv>0);return r});
+const rows=its.map((x,i)=>({...x,fl:fl[i],brut:fl[i].br.reduce((s,v)=>s+v,0),net:fl[i].nt.reduce((s,v)=>s+v,0),st:stat(x),bil:x.it.bil!=='Nein'}));
+const netAll=rows.reduce((s,r)=>s+r.net,0)+pk.reduce((s,r)=>s+r.pv,0),netBil=rows.filter(r=>r.bil).reduce((s,r)=>s+r.net,0)+pk.reduce((s,r)=>s+r.pv,0),brutAll=rows.reduce((s,r)=>s+r.brut,0);
+const verlauf=[];for(let t=0;t<=30;t++){let v=0;rows.forEach(r=>{if(!r.bil)return;const d=r.fl.S[t]*r.fl.DF[t];if(d>0){let s=0;for(let u=t+1;u<=NT;u++)s+=r.fl.nt[u];v+=s/d}});
+pk.forEach(r=>{const d=r.S[t]*r.DF[t];if(d>0){let s=0;for(let u=t+1;u<=NT;u++)s+=r.pvf[u];v+=s/d}});verlauf.push(v)}
+return{y0,rows,pk,per,tb,pkvNet,D15,D19,taxTot,avg,eff,netAll,netBil,brutAll,verlauf,J4,J5,J6,J7,J8,szn,test,st95}}
+function stat(x){const it=x.it;if(!it.owner||!it.typ||!it.cls||!x.p.ok||(x.N==0&&x.O==0))return{c:'r',t:'rot: unvollständig'+(!x.p.ok?' (Geburtsjahr fehlt)':'')};
+if(!it.q||!it.quelle||!it.stand||(x.N>0&&(it.anp===''||it.anp==null)))return{c:'y',t:'gelb: Beleg/Anpassung fehlt'};return{c:'g',t:'grün'}}
+const ACOL={r:'var(--r)',y:'var(--o)',g:'var(--g)'};
+function hh(){let A=0,L=0;S.pos.forEach(p=>{if(p.typ=='a')A+=+p.wert;else L+=+p.wert});return{A,L}}
+function sensRuns(){const R=[['Basis',0,0,0,1],['Zins +1 Pp',1,0,0,1],['Zins −1 Pp',-1,0,0,1],['Anpassung +1 Pp',0,1,0,1],['Anpassung −1 Pp',0,-1,0,1],['Steuer +5 Pp',0,0,5,1],['Steuer −5 Pp',0,0,-5,1],['Sterblichkeit ×1,2',0,0,0,1.2],['Sterblichkeit ×0,8',0,0,0,.8]];
+const out=R.map(([n,z,a,s,m])=>({n,v:clModel({szen:'Basis',schock:{zins:z,anp:a,steuer:s,mort:m},st95:false}).netBil}));
+out.push({n:'Stresslauf Alter 95',v:clModel({szen:'Basis',schock:{zins:0,anp:0,steuer:0,mort:1},st95:true}).netBil});return out}
+function clTests(){const R=[],C=S.cl,Pa=C.par,m0=clModel(),mt=clModel({test:true,st95:false}),y0=m0.y0;
+mt.rows.forEach(r=>{const ex=r.p.ok?r.N*12*Math.max(0,r.p.gj+95-Math.max(r.beg,y0)+1)+(r.beg>=y0?r.O:0):0;R.push(['Test 1: Nullzins-Rückrechnung '+r.it.name,Math.abs(ex-r.brut)<1,f(r.brut)+' vs. '+f(ex)])});
+const e=estCalc(m0.per.Janina.beg,m0.J8,y0);R.push(['Test 2: Ruhegehaltssatz ≤ Höchstsatz',!e.ok||e.sat<=C.est.maxS/100+1e-9,e.ok?pc(e.sat)+' ≤ '+pc(C.est.maxS/100):'Pensionsrechner nicht gepflegt']);
+[[12348,0],[30000,4217.13],[100000,30864.37]].forEach(([z,ex],i)=>{const v=tarif(z,Pa.tarif);R.push(['Test '+(3+i)+': Tarif, zvE '+nf.format(z)+' €',Math.abs(v-ex)<1,f(v)+' vs. '+f(ex)])});
+let sumFl=0;m0.rows.forEach(r=>r.fl.nt.forEach(v=>sumFl+=v));m0.pk.forEach(r=>r.pvf.forEach(v=>sumFl+=v));R.push(['Test 6: Summe Zeilen = Zahlungsstrom (alle netto)',Math.abs(sumFl-m0.netAll)<1,f(sumFl)+' vs. '+f(m0.netAll)]);
+R.push(['Test 7: Durchschnittssteuersatz zwischen 0 und 45 %',m0.avg>=0&&m0.avg<=.45,pc(m0.avg)]);
+const red=m0.rows.filter(r=>r.st.c=='r').length;R.push(['Test 8: Anzahl roter Zeilen (Pflichtfelder)',red==0,red+' rote Zeile(n)']);
+const z10=(+C.zins[9]||0)/100,d1=1/Math.pow(1+z10,10),d2=1/Math.pow(1+z10+Pa.gA/100,10);R.push(['Test 9: Diskontfaktor t=10 (Klasse G, ohne Shift)',Math.abs(d1-d2)<1e-6,d1.toFixed(5)+' vs. '+d2.toFixed(5)]);
+const p=m0.pk[0],bj=m0.per.Sascha.beg,t=bj-y0;if(m0.per.Sascha.ok&&t>=0&&t<=70){R.push(['Test 10: PKV-Zuschuss ≤ Zuschusssatz × Rente im Beginnjahr (Sascha)',p.zus[t]<=(Pa.zus/100)*p.ges[t]+.01,f(p.zus[t])+' ≤ '+f(Pa.zus/100*p.ges[t])])}
+const sc=SZN.map(n=>clModel({szen:n}).netBil);R.push(['Test 11: Szenarien-Reihenfolge optimistisch ≥ Basis ≥ pessimistisch',sc[1]>=sc[0]-1&&sc[0]>=sc[2]-1,f(sc[1])+' ≥ '+f(sc[0])+' ≥ '+f(sc[2])]);
+return R}
+function homeCl(k){const C=S.cl;if(!C.items.length)return`<div class="card" onclick="tab='rent';draw()"><h3>Ansprüche (Rente/Pension)</h3><div class="sub">Noch nicht erfasst. Tippen, um das Modul einzurichten. Nicht in den Zahlen oben enthalten.</div></div>`;
+const m=clModel(),H=hh();
+return`<div class="card" onclick="tab='rent';draw()"><h3>Ansprüche – nicht beleihbar, nicht übertragbar</h3>
+<div class="row"><span>Netto-Barwert bilanzrelevant (${m.szn})</span><b>${f(m.netBil)}</b></div>
+<div class="row"><span>Marktfähiges Vermögen + Ansprüche (Haushalt)</span><b>${f(H.A-H.L+m.netBil)}</b></div>
+<div class="sub">Die Kennzahlen oben beziehen sich auf das Finanzvermögen ohne Ansprüche.</div></div>`}
 function home(){if(!S.pos.length)return`<div class="card"><h3>Willkommen</h3><div class="sub">Noch keine Daten. Lege Positionen an oder importiere ein Backup unter „Daten".</div>
 <button class="btn" onclick="edit=null;tab='form';draw()">Erste Position anlegen</button><button class="btn s" onclick="tab='dat';draw()">Backup importieren</button></div>`;
-const k=kpi();const ampel=(v,g,y)=>v<=g?'var(--g)':v<=y?'var(--o)':'var(--r)';
+const k=kpi();const ampelc=(v,g,y)=>v<=g?'var(--g)':v<=y?'var(--o)':'var(--r)';
 return`<div class="card"><div class="sub">Nettovermögen · ${own} · ohne Renten/Pensionen</div><div class="big">${f(k.N)}</div><h3 style="margin-top:12px">Verlauf</h3>${verlauf()}</div>
 <div class="grid"><div class="k"><span class="sub">Aktiva</span><b>${f(k.A)}</b></div><div class="k"><span class="sub">Passiva</span><b class="neg">${f(k.L)}</b></div>
-<div class="k"><span class="sub"><i class="dot" style="background:${ampel(k.ltv,.3,.5)}"></i>Verschuldung</span><b>${pc(k.ltv)}</b></div>
-<div class="k"><span class="sub"><i class="dot" style="background:${ampel(k.imm,.4,.6)}"></i>Immobilienanteil</span><b>${pc(k.imm)}</b></div>
+<div class="k"><span class="sub"><i class="dot" style="background:${ampelc(k.ltv,.3,.5)}"></i>Verschuldung</span><b>${pc(k.ltv)}</b></div>
+<div class="k"><span class="sub"><i class="dot" style="background:${ampelc(k.imm,.4,.6)}"></i>Immobilienanteil</span><b>${pc(k.imm)}</b></div>
 <div class="k"><span class="sub">Sofort verfügbar</span><b>${f(k.liq)}</b></div>
 <div class="k"><span class="sub">Kreditraten p.a.</span><b>${f(k.rate)}</b></div></div>
 ${aktienCard(k)}
 ${credCard()}
+${homeCl(k)}
 ${k.old?`<div class="card"><span class="warn">${k.old} Position(en) älter als 90 Tage</span></div>`:''}
 <button class="btn" onclick="edit=null;tab='form';draw()">+ Neue Position</button>
 <button class="btn s" onclick="snap();alert('Monatsstand gespeichert');draw()">Monatsstand speichern</button>`}
+/* Reiter Rente */
+const fv=v=>v==null?'':v;
+const esc=s=>String(s).replace(/"/g,'&quot;');
+const setP=(o,path,v)=>{const a=path.split('.');for(let i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v};
+function inp(path,label,val,t){t=t||'n';return`<div><label>${label}</label><input data-p="${path}" data-t="${t}" ${t=='n'?'type="number" inputmode="decimal" step="any"':t=='d'?'type="date"':'type="text"'} value="${esc(fv(val))}"></div>`}
+function sel(path,label,val,opts){return`<div><label>${label}</label><select data-p="${path}" data-t="s">${opts.map(o=>`<option ${o==val?'selected':''}>${o}</option>`).join('')}</select></div>`}
+function saveF(){document.querySelectorAll('[data-p]').forEach(e=>{let v=e.value;if(e.dataset.t=='n')v=v===''?'':parseFloat(String(v).replace(',','.'));if(e.dataset.t=='b')v=e.checked;setP(S.cl,e.dataset.p,v)});save();alert('Gespeichert');draw()}
+function eurT(v){return f(v)}
+function statDot(s){return`<i class="dot" style="background:${ACOL[s.c]}"></i>`}
+function tornado(runs){const base=runs[0].v,D=[['Zins ±1 Pp',1,2],['Anpassung ±1 Pp',3,4],['Steuer ±5 Pp',5,6],['Sterblichkeit ×1,2 / ×0,8',7,8]];
+const rows=D.map(([n,a,b])=>({n,a:runs[a].v-base,b:runs[b].v-base})).sort((x,y)=>Math.max(Math.abs(y.a),Math.abs(y.b))-Math.max(Math.abs(x.a),Math.abs(x.b)));
+const mx=Math.max(1,...rows.flatMap(r=>[Math.abs(r.a),Math.abs(r.b)])),VW=360,ML=130,pw=VW-ML-20,cx=ML+pw/2,rh=34,s=v=>v/mx*(pw/2);
+let o=`<line x1="${cx}" x2="${cx}" y1="2" y2="${rows.length*rh+4}" stroke="#6b7785"/>`;
+rows.forEach((r,i)=>{const y=i*rh+6;o+=`<text x="${ML-6}" y="${y+16}" text-anchor="end" font-size="10" fill="#14202e">${r.n}</text>`;
+[[r.a,0],[r.b,1]].forEach(([v,k])=>{const w=Math.abs(s(v)),x=v<0?cx-w:cx,yy=y+k*13;o+=`<rect x="${x}" y="${yy}" width="${w}" height="11" fill="${v<0?'#c8453b':'#1a9b6c'}" opacity=".85"/><text x="${v<0?x-3:x+w+3}" y="${yy+9}" text-anchor="${v<0?'end':'start'}" font-size="8" fill="#6b7785">${v>=0?'+':''}${eur(v)}</text>`})});
+const yb=rows.length*rh+18;o+=`<text x="${cx-pw/2}" y="${yb}" font-size="9" fill="#6b7785">−${eur(mx)}</text><text x="${cx}" y="${yb}" text-anchor="middle" font-size="9" fill="#6b7785">0</text><text x="${cx+pw/2}" y="${yb}" text-anchor="end" font-size="9" fill="#6b7785">+${eur(mx)}</text>`;
+return`<svg viewBox="0 0 ${VW} ${rows.length*rh+26}" width="100%">${o}</svg><div class="sub">x-Achse: Änderung des Netto-Barwerts (bilanzrelevant) in € gegenüber „Basis" · y-Achse: Treiber, sortiert nach Wirkung</div>`}
+function rUe(){const C=S.cl,Pa=C.par;
+if(!C.items.length)return'<div class="card"><h3>Noch keine Ansprüche</h3><div class="sub">Lege unter „Ansprüche" Einträge an oder importiere unter „Parameter" die private Ansprüche-Datei.</div></div>';
+const m=clModel(),H=hh(),sc=m.szn;
+const chips=`<div class="tabs">${SZN.map(n=>`<button class="${Pa.szen==n?'on':''}" onclick="S.cl.par.szen='${n}';save();draw()">${n}</button>`).join('')}</div>
+<div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--t)"><input type="checkbox" ${Pa.st95?'checked':''} onchange="S.cl.par.st95=this.checked;save();draw()"> Stresslauf: alle leben bis Alter 95</label>
+<label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" ${Pa.test?'checked':''} onchange="S.cl.par.test=this.checked;save();draw()"> Testmodus (Zins 0, Anpassung 0, Steuer 0, feste Lebensdauer bis 95)</label></div>`;
+const red=m.rows.filter(r=>r.st.c=='r').length,pm=m.pk.filter(r=>r.miss).length;
+const warn=(Pa.test?'<div class="warnbox">Testmodus aktiv: Die Werte sind keine Bilanzwerte.</div>':'')+(Pa.st95?'<div class="warnbox">Stresslauf Alter 95 aktiv: Die Werte sind kein Erwartungswert.</div>':'')
++(red?`<div class="warnbox">${red} rote Zeile(n): Pflichtangaben fehlen, die Zeile liefert 0 €. Es werden keine Schätzwerte eingesetzt.</div>`:'')
++(pm?'<div class="warnbox">KV/PV-Beiträge im Ruhestand fehlen (Reiter PKV). Der Netto-Barwert ist dann zu hoch.</div>':'');
+const rowsT=m.rows.map(r=>`<tr onclick="redit=${r.it.id};rsub='fo';draw()"><td>${statDot(r.st)}${r.it.name}</td><td>${r.it.cls||''}/${r.it.q||'–'}</td><td>${f(r.brut)}</td><td>${f(r.net)}</td><td>${r.bil?'Ja':'Nein'}</td></tr>`).join('')
++m.pk.map(r=>`<tr onclick="rsub='pk';draw()"><td><i class="dot" style="background:${r.miss?'var(--r)':'var(--g)'}"></i>PKV/PV ${r.n}</td><td>–</td><td>–</td><td>${f(r.pv)}</td><td>Ja</td></tr>`).join('');
+const vg=m.rows.filter(r=>+r.it.mw>0&&r.st.c!='r').map(r=>`<tr><td>${r.it.name}</td><td>${f(r.net)}</td><td>${f(r.it.mw)}</td><td>${f(r.net-r.it.mw)}</td></tr>`).join('');
+const net=m.netBil,mit=H.A-H.L+net,green=m.rows.filter(r=>r.st.c=='g').length,dS=m.rows.filter(r=>r.it.q=='D').reduce((s,r)=>s+Math.abs(r.net),0),aS=m.rows.reduce((s,r)=>s+Math.abs(r.net),0);
+return chips+warn+`<div class="card"><div class="sub">Netto-Barwert bilanzrelevant · ${sc}${Pa.st95?' · Stress 95':''}</div><div class="big">${f(net)}</div>
+<div class="row"><span>Summe alle netto (inkl. PKV/PV)</span><span>${f(m.netAll)}</span></div><div class="row"><span>Summe Barwert brutto (nur Information)</span><span>${f(m.brutAll)}</span></div></div>
+<div class="card"><h3>Je Anspruch</h3><table><tr><th>Anspruch</th><th>Kl./Qual.</th><th>Brutto</th><th>Netto</th><th>Bilanz</th></tr>${rowsT}</table>
+<div class="sub" style="margin-top:6px">Punkt: <i class="dot" style="background:var(--g)"></i>grün <i class="dot" style="background:var(--o)"></i>gelb: Beleg/Anpassung fehlt <i class="dot" style="background:var(--r)"></i>rot: unvollständig. Tippen zum Bearbeiten. Klasse G garantiert, S gesetzlich, P prognostiziert; Qualität D Dokument, S Schätzung, A Annahme.</div></div>
+${vg?`<div class="card"><h3>Vergleich mit Marktwert (Info)</h3><table><tr><th>Vertrag</th><th>Barwert netto</th><th>Marktwert</th><th>Differenz</th></tr>${vg}</table></div>`:''}
+<div class="card"><h3>Bilanzwirkung (Haushalt)</h3>
+<div class="row"><span>Aktiva ohne Ansprüche (inkl. Marktwerte Riester/LV)</span><span>${f(H.A)}</span></div><div class="row"><span>Passiva</span><span class="neg">−${f(H.L)}</span></div>
+<div class="row"><span>Marktfähiges Nettovermögen</span><b>${f(H.A-H.L)}</b></div><div class="row"><span>+ Netto-Barwert Ansprüche (bilanzrelevant)</span><span>${f(net)}</span></div>
+<div class="row tot"><span>Nettovermögen inkl. Ansprüche</span><span>${f(mit)}</span></div>
+<div class="row"><span>Debt-to-Asset ohne Ansprüche</span><b>${pc(H.A?H.L/H.A:0)}</b></div><div class="row"><span>Debt-to-Asset inkl. Ansprüche</span><b>${pc((H.A+net)?H.L/(H.A+net):0)}</b></div>
+<div class="row"><span>Anteil Ansprüche an Aktiva inkl. Ansprüche</span><span>${pc((H.A+net)?net/(H.A+net):0)}</span></div>
+<div class="row"><span>Anteil vollständig erfasster Zeilen (grün)</span><span>${pc(m.rows.length?green/m.rows.length:0)}</span></div>
+<div class="row"><span>Anteil D-Werte (Dokument) am Netto-Barwert</span><span>${pc(aS?dS/aS:0)}</span></div>
+<div class="sub">Abgrenzung: Ansprüche sind weder beleihbar noch übertragbar noch verkaufbar und werden deshalb getrennt vom marktfähigen Vermögen ausgewiesen. Riester und Kapital-LV stehen mit Marktwert bereits in den Aktiva (Variante A). Der Bilanzwert ist standardmäßig der konservative Netto-Barwert (Szenario Pessimistisch). Dieser Block gilt für den ganzen Haushalt, der Eigentümerfilter wirkt hier nicht.</div></div>
+<div class="card"><h3>Steuer (Referenz in heutigen Euro)</h3>
+<div class="row"><span>Steuerpflichtige Bezüge pro Jahr</span><span>${f(m.D15)}</span></div><div class="row"><span>Zu versteuerndes Einkommen (Haushalt)</span><span>${f(m.D19)}</span></div>
+<div class="row"><span>Einkommensteuer (${Pa.veranl})</span><span>${f(m.taxTot)}</span></div><div class="row"><span>Durchschnittssteuersatz auf Bezüge</span><b>${pc(m.avg)}</b></div>
+<div class="row"><span>Wirksamer Satz im Modell (inkl. Szenario-Shift)</span><b>${pc(m.eff)}</b></div><div class="sub">Ein Satz für alle Jahre, ohne Kirchensteuer und Solidaritätszuschlag.</div></div>
+<div class="card"><h3>Verlauf Netto-Barwert Ansprüche (Jahresende)</h3>${lineChart([{n:'Netto-Barwert bilanzrelevant',c:'#1a9b6c',v:m.verlauf}],30)}</div>`}
+function rAn(){const C=S.cl,m=clModel();
+return`<button class="btn" style="margin:0 0 12px" onclick="redit=null;rsub='fo';draw()">+ Anspruch</button>`+(m.rows.length?m.rows.map(r=>`<div class="card" onclick="redit=${r.it.id};rsub='fo';draw()"><h3>${statDot(r.st)}${r.it.name}</h3>
+<div class="row"><span>${r.it.owner} · ${r.it.typ} · Klasse ${r.it.cls||'–'}</span><b>${f(r.N)}/Monat</b></div><div class="sub">Beginn ${r.beg||'–'} · Anpassung ${r.it.anp===''||r.it.anp==null?'–':r.it.anp+' %'} · ${r.st.t}</div></div>`).join(''):'<div class="card sub">Keine Einträge.</div>')}
+const FI=[['name','Bezeichnung','s'],['owner','Berechtigter','sel',['Sascha','Janina']],['typ','Typ','sel',TYPEN],['cls','Zahlungsklasse (G garantiert, S gesetzlich, P prognostiziert)','sel',['G','S','P']],['status','Vertragsstatus','s'],['beg','Beginn abweichend (Jahr; leer = Geburtsjahr + Altersgrenze)','n'],['form','Leistungsform','sel',['Monatsrente','Kapital','Kapital+Rente']],['monat','Monatsrente brutto (heutige €)','n'],['kap','Kapital bei Beginn (nominal)','n'],['einm','Einmalanteil %','n'],['umw','Umwandlungssatz % p.a. (Kapital → Rente)','n'],['anp','Anpassung % p.a. (nominal)','n'],['stpf','Steuerpfl. Anteil Rente % (abweichend)','n'],['hint','Hinterbliebenenregelung (Doku, keine Berechnung)','s'],['quelle','Quelle (Dokument, Seite)','s'],['stand','Stand-Datum','d'],['q','Qualität D/S/A','sel',['','D','S','A']],['bil','In Bilanz?','sel',['Ja','Nein']],['mw','Marktwert heute (Info, Aktiva)','n']];
+function rFo(){const C=S.cl,it=C.items.find(x=>x.id==redit)||{id:0,name:'',owner:'Sascha',typ:'Gesetzl. Rente',cls:'S',bil:'Ja',form:'Monatsrente',q:''};
+const m=clModel(),r=m.rows.find(x=>x.it.id==it.id);
+const fld=([k,l,t,o])=>t=='sel'?`<label>${l}</label><select id="c_${k}">${o.map(x=>`<option ${x==fv(it[k])?'selected':''}>${x}</option>`).join('')}</select>`:`<label>${l}</label><input id="c_${k}" ${t=='n'?'type="number" inputmode="decimal" step="any"':t=='d'?'type="date"':'type="text"'} value="${esc(fv(it[k]))}">`;
+return`<div class="card"><h3>${it.id?'Anspruch bearbeiten':'Neuer Anspruch'}</h3>${FI.map(fld).join('')}
+<label style="display:flex;gap:8px;align-items:center;color:var(--t)"><input type="checkbox" id="c_est" ${it.est?'checked':''}> Monatsrente aus Pensionsrechner (szenarioabhängig, Reiter Pension)</label>
+${r?`<div class="sub" style="margin-top:8px">Berechnet: Monatsrente effektiv ${f(r.N)} · Einmalzahlung ${f(r.O)} · Beginn ${r.beg} · steuerpflichtiger Anteil ${pc(r.R)} · ${r.st.t}</div>`:''}
+<button class="btn" onclick="rsv(${it.id})">Speichern</button>${it.id?`<button class="btn d" onclick="rdel(${it.id})">Löschen</button>`:''}<button class="btn s" onclick="rsub='an';draw()">Abbrechen</button></div>`}
+function rsv(id){const o={};FI.forEach(([k,l,t])=>{let v=document.getElementById('c_'+k).value;if(t=='n')v=v===''?'':parseFloat(v.replace(',','.'));o[k]=v});o.est=document.getElementById('c_est').checked;
+if(!o.name){alert('Bezeichnung fehlt');return}const L=S.cl.items;if(id)Object.assign(L.find(x=>x.id==id),o);else{o.id=Math.max(0,...L.map(x=>x.id))+1;L.push(o)}save();rsub='an';redit=null;draw()}
+function rdel(id){if(confirm('Anspruch löschen?')){S.cl.items=S.cl.items.filter(x=>x.id!=id);save();rsub='an';draw()}}
+function rPk(){const C=S.cl;return['Sascha','Janina'].map(n=>{const k=C.pkv[n];return`<div class="card"><h3>KV/PV im Ruhestand – ${n}</h3><div class="two">
+${inp('pkv.'+n+'.kv','KV-Beitrag €/Monat',k.kv)}${inp('pkv.'+n+'.pv','PV-Beitrag €/Monat',k.pv)}${inp('pkv.'+n+'.dyn','Dynamik % p.a.',k.dyn)}${inp('pkv.'+n+'.basis','Basisjahr der Beiträge',k.basis)}
+${inp('pkv.'+n+'.zus','Zuschusssatz DRV % (leer: '+(n=='Sascha'?C.par.zus+' % aus Parameter':'0 %')+')',k.zus)}${inp('pkv.'+n+'.beg','Beginn (Jahr; leer = Rentenbeginnjahr)',k.beg)}
+${inp('pkv.'+n+'.beih','Beihilfesatz (Info)',k.beih,'s')}${inp('pkv.'+n+'.quelle','Quelle',k.quelle,'s')}${inp('pkv.'+n+'.stand','Stand-Datum',k.stand,'d')}${sel('pkv.'+n+'.q','Qualität D/S/A',k.q,['','D','S','A'])}</div></div>`}).join('')
++`<button class="btn" onclick="saveF()">Speichern</button><div class="card" style="margin-top:12px"><div class="sub">Sascha: Zuschuss = MIN(Zuschusssatz × Bruttorente der gesetzlichen Rente; Deckel × KV-Beitrag), kein Zuschuss zur Pflegeversicherung. Janina: Beitrag der Restkostenversicherung; Beihilfe (${C.par.beih} %) nur zur Information. Leer = 0, die Zeile wird als unvollständig gekennzeichnet.</div></div>`}
+function rPe(){const C=S.cl,E=C.est,m=clModel(),y0=m.y0,pb=m.per.Janina.beg,act=estCalc(pb,m.J8,y0),ex=String(E.extra).split(',').map(s=>parseFloat(s)).filter(x=>!isNaN(x));
+return`<div class="card"><h3>Pensionsprognose Janina (Beamtenversorgung)</h3><div class="sub">Prognose, Qualität S. Näherung in Kalenderjahren, ersetzt keine Versorgungsauskunft.</div><div class="two">
+${inp('est.bez','Grundgehalt Vollzeit €/Monat',E.bez)}${inp('est.fak','Faktor Sonderzahlung (z. B. 0,99349)',E.fak)}${inp('est.dienst','Dienstbeginn (Jahr)',E.dienst)}${inp('est.tz','Teilzeit seit (Jahr)',E.tz)}
+${inp('est.tzN','Teilzeit-Stunden',E.tzN)}${inp('est.tzD','Regelstunden',E.tzD)}${inp('est.satz','Satz je Dienstjahr %',E.satz)}${inp('est.maxS','Höchstsatz %',E.maxS)}${inp('est.minS','Mindestversorgung % (amtsabhängig)',E.minS)}${inp('est.extra','Spanne: weitere Teilzeit ab nächstem Jahr (Jahre, Liste)',E.extra,'s')}</div>
+<button class="btn" onclick="saveF()">Speichern & berechnen</button></div>
+${act.ok?`<div class="card"><h3>Aktives Szenario (${m.szn}: ${m.J8} Jahre weitere Teilzeit)</h3>
+<div class="row"><span>Pensionsbeginn (Jahr)</span><span>${pb}</span></div><div class="row"><span>Jahre Vollzeit vor Teilzeit</span><span>${act.B11}</span></div><div class="row"><span>Jahre Teilzeit bis Stichtag-Jahr</span><span>${act.B12}</span></div>
+<div class="row"><span>Jahre ab Stichtag-Jahr+1 bis Pensionsbeginn</span><span>${act.B13}</span></div><div class="row"><span>davon Teilzeit</span><span>${act.B14}</span></div>
+<div class="row"><span>Ruhegehaltfähige Dienstjahre</span><b>${act.eq.toFixed(2).replace('.',',')}</b></div><div class="row"><span>Angewandter Satz</span><b>${pc(act.sat)}</b></div>
+<div class="row tot"><span>Ruhegehalt brutto €/Monat (heutige Euro)</span><span>${f(act.brut)}</span></div></div>
+<div class="card"><h3>Spanne (unabhängig vom Szenario)</h3><table><tr><th>Teilzeit ab nächstem Jahr</th><th>Dienstjahre</th><th>Satz</th><th>Brutto/Monat</th></tr>${ex.map(x=>{const r=estCalc(pb,x,y0);return`<tr><td>${x} J.</td><td>${r.eq.toFixed(2).replace('.',',')}</td><td>${pc(r.sat)}</td><td>${f(r.brut)}</td></tr>`}).join('')}</table>
+<div class="sub" style="margin-top:6px">Damit die Pension im Modell szenarioabhängig rechnet (Basis 20, optimistisch 10, pessimistisch 23 Jahre), den Anspruch von Janina auf „Monatsrente aus Pensionsrechner" stellen.</div></div>`:'<div class="card sub">Bitte Gehalt, Dienstbeginn, Teilzeitjahr und das Geburtsjahr von Janina (Reiter Parameter) eintragen.</div>'}`}
+function rSe(){if(!S.cl.items.length)return'<div class="card sub">Noch keine Ansprüche.</div>';const R=sensRuns(),b=R[0].v;
+return`<div class="card"><h3>Sensitivität (Szenario Basis, bilanzrelevanter Netto-Barwert)</h3><table><tr><th>Lauf</th><th>Netto-Barwert</th><th>Δ</th><th>Δ %</th></tr>
+${R.map((r,i)=>`<tr><td>${r.n}</td><td>${f(r.v)}</td><td class="${r.v-b<0?'neg':r.v-b>0?'pos':''}">${i?(r.v-b>=0?'+':'')+f(r.v-b):'–'}</td><td>${i&&b?((r.v/b-1)*100).toFixed(1).replace('.',',')+' %':'–'}</td></tr>`).join('')}</table></div>
+<div class="card"><h3>Treiber des Barwerts</h3>${tornado(R)}</div>`}
+function rPa(){const C=S.cl,Pa=C.par,T=Pa.tarif;const sz=(n)=>['zins','anp','steuer','mort','tz'].map((k,i)=>inp('par.sz.'+n+'.'+k,['Zins-Shift (Pp)','Anpassungs-Shift (Pp)','Steuersatz-Shift (Pp)','Sterblichkeitsfaktor (×qx)','Teilzeit Janina ab nächstem Jahr (Jahre)'][i]+' – '+n,Pa.sz[n][k])).join('');
+const e67=['Sascha','Janina'].map(n=>{const l=[1e5];for(let a=0;a<110;a++)l.push(l[a]*(1-Math.min(1,(C.qx[n][a]||0))));let s=0;for(let a=68;a<=110;a++)s+=l[a];return n+' '+(s/l[67]).toFixed(1).replace('.',',')+' J.'}).join(' | ');
+return`<div class="card"><h3>Personen</h3><div class="two">${inp('persons.Sascha.gj','Geburtsjahr Sascha',C.persons.Sascha.gj)}${sel('persons.Sascha.sex','Geschlecht Sascha',C.persons.Sascha.sex,['m','w'])}${inp('persons.Sascha.ag','Altersgrenze Sascha',C.persons.Sascha.ag)}<div></div>
+${inp('persons.Janina.gj','Geburtsjahr Janina',C.persons.Janina.gj)}${sel('persons.Janina.sex','Geschlecht Janina',C.persons.Janina.sex,['m','w'])}${inp('persons.Janina.ag','Altersgrenze Janina',C.persons.Janina.ag)}</div>
+<div class="sub" style="margin-top:6px">Beginnjahr = Geburtsjahr + Altersgrenze (Annahme). Abweichung je Anspruch im Anspruchsformular. Die Tafelspalte (m/w) folgt der Person, nicht dem Geschlecht.</div></div>
+<div class="card"><h3>Allgemein</h3><div class="two">${inp('par.stj','Stichtag-Jahr (leer = laufendes Jahr)',Pa.stj)}${sel('par.veranl','Veranlagung',Pa.veranl,['Zusammen','Getrennt'])}${inp('par.maxAge','Maximalalter Tafel',Pa.maxAge)}${inp('par.abz','Anteil PKV/PV als Abzug % ',Pa.abz)}
+${inp('par.gA','Zinsaufschlag Klasse G (garantiert) %',Pa.gA)}${inp('par.sA','Zinsaufschlag Klasse S (gesetzlich) %',Pa.sA)}${inp('par.pA','Zinsaufschlag Klasse P (prognostiziert) %',Pa.pA)}<div></div>
+${inp('par.zus','DRV-Zuschuss PKV (Anteil Bruttorente) %',Pa.zus)}${inp('par.deck','Zuschuss-Deckel (Anteil KV-Beitrag) %',Pa.deck)}${inp('par.beih','Beihilfesatz Janina im Ruhestand (Info) %',Pa.beih)}<div></div>
+${inp('par.bant','Besteuerungsanteil Rente Basisjahr %',Pa.bant)}${inp('par.bst','Steigerung je Jahr (Pp)',Pa.bst)}</div></div>
+<div class="card"><h3>Versorgungsfreibetrag (Hochrechnung)</h3><div class="two">${inp('par.vb','Basisjahr Abschmelzung',Pa.vb)}${inp('par.vp','VFB % im Basisjahr',Pa.vp)}${inp('par.va','Abschmelzung % je Jahr',Pa.va)}${inp('par.vm','Höchstbetrag im Basisjahr €',Pa.vm)}${inp('par.vma','Abschmelzung Höchstbetrag €/Jahr',Pa.vma)}${inp('par.vz','Zuschlag im Basisjahr €',Pa.vz)}${inp('par.vza','Abschmelzung Zuschlag €/Jahr',Pa.vza)}</div></div>
+<div class="card"><h3>Szenarien</h3><div class="two">${SZN.map(sz).join('')}</div><h3 style="margin-top:12px">Einzelschock (manuell, additiv)</h3><div class="two">${inp('par.schock.zins','Zins (Pp)',Pa.schock.zins)}${inp('par.schock.anp','Anpassung (Pp)',Pa.schock.anp)}${inp('par.schock.steuer','Steuersatz (Pp)',Pa.schock.steuer)}${inp('par.schock.mort','Sterblichkeit (×)',Pa.schock.mort)}</div>
+<div class="sub" style="margin-top:6px">Schocks sind Startwerte (Annahme). Pessimistisch = niedrigster Barwert.</div></div>
+<div class="card"><h3>Einkommensteuertarif (laut Excel-Modul, Gesetzesstand prüfen)</h3><div class="two">${[['gfb','Grundfreibetrag'],['z2','Zone 2 bis'],['z3','Zone 3 bis'],['z4','Zone 4 bis'],['k2','Koeffizient Zone 2'],['c2','Konstante Zone 2'],['k3','Koeffizient Zone 3'],['c3','Konstante Zone 3'],['a3','Absolutglied Zone 3'],['s4','Satz Zone 4'],['d4','Abzug Zone 4'],['s5','Satz Zone 5'],['d5','Abzug Zone 5']].map(([k,l])=>inp('par.tarif.'+k,l,T[k])).join('')}</div>
+<button class="btn" onclick="saveF()">Alle Parameter speichern</button></div>
+<div class="card"><h3>Zinsstrukturkurve (Spot, % p.a., 1–30 Jahre)</h3><div class="sub">Platzhalter ${C.zins.every(v=>v==C.zins[0])?'flach '+C.zins[0]+' %':'eigene Kurve'}. Bundesbank-Svensson-Werte einfügen (30 Werte, je Zeile einer).</div>
+<textarea id="zk" rows="6">${C.zins.join('\n')}</textarea><button class="btn s" onclick="saveZk()">Zinskurve übernehmen</button></div>
+<div class="card"><h3>Sterbetafel (qx je Alter 0–110)</h3><div class="sub">Platzhalter (Gompertz-Näherung aus dem Excel-Modul), keine Destatis-Daten. Restlebenserwartung ab 67: ${e67}. Zum Ersetzen einfügen: je Zeile „Alter; qx Sascha; qx Janina" (Destatis-Kohortentafeln).</div>
+<textarea id="qxt" rows="5" placeholder="67;0,0114;0,0082"></textarea><button class="btn s" onclick="saveQx()">Sterbetafel übernehmen</button></div>
+<div class="card"><h3>Private Ansprüche-Datei</h3><div class="sub">Importiert Personen, Ansprüche, PKV und Pensionsrechner. Bilanzpositionen bleiben unverändert.</div>
+<button class="btn s" onclick="document.getElementById('imc').click()">Ansprüche importieren</button><input type="file" id="imc" hidden accept=".json" onchange="imCl(event)">
+<button class="btn d" onclick="if(confirm('Modul Ansprüche auf Anfangszustand zurücksetzen (alle Eingaben dort gehen verloren)?')){S.cl=defCl();save();draw()}">Modul zurücksetzen</button></div>`}
+function saveZk(){const v=document.getElementById('zk').value.split(/[\s;]+/).map(s=>parseFloat(s.replace(',','.'))).filter(x=>!isNaN(x));if(v.length<30)return alert('Mindestens 30 Werte nötig (1 bis 30 Jahre).');S.cl.zins=v.slice(0,30);save();alert('Zinskurve übernommen');draw()}
+function saveQx(){const L=document.getElementById('qxt').value.split(/\n/).map(l=>l.trim().split(/[;\t ]+/).map(s=>parseFloat(s.replace(',','.')))).filter(a=>a.length>=3&&a.every(x=>!isNaN(x)));if(L.length<1)return alert('Bitte Zeilen „Alter; qx Sascha; qx Janina" einfügen.');
+const q={Sascha:S.cl.qx.Sascha.slice(),Janina:S.cl.qx.Janina.slice()};L.forEach(a=>{const age=Math.round(a[0]);if(age>=0&&age<=110){q.Sascha[age]=a[1];q.Janina[age]=a[2]}});S.cl.qx=q;save();alert(L.length+' Alterswerte übernommen');draw()}
+function rPr(){const T=clTests();const ok=T.filter(t=>t[1]).length,m=clModel(),e67=0;
+return`<div class="card"><h3>Kontrollen (${ok}/${T.length} bestanden)</h3>${T.map(t=>`<div class="row"><span>${t[1]?'✓':'✗'} ${t[0]}<small>${t[2]}</small></span><b class="${t[1]?'pos':'neg'}">${t[1]?'OK':'Prüfen'}</b></div>`).join('')}
+<div class="sub">Die Kontrollen prüfen die Rechenlogik (Rückrechnung ohne Zins und Sterblichkeit, Steuertarif, Summen). Sie belegen nicht, dass deine Eingaben stimmen.</div></div>
+<div class="card"><h3>Externe Belege (nicht von der App oder KI)</h3>
+<div class="row"><span>Renteninformation DRV und Versicherungsverlauf<small>Rentenhöhe im Modell muss zur Prognose dort passen</small></span></div>
+<div class="row"><span>Versorgungsmitteilung der Pensionskasse<small>garantierte/prognostizierte Leistung, Anpassungsregel, Hinterbliebene</small></span></div>
+<div class="row"><span>Bezügemitteilung und Versorgungsauskunft des Dienstherrn (Beamtin)<small>Grundgehalt, Dienstzeiten, Teilzeit</small></span></div>
+<div class="row"><span>Standmitteilungen Riester und Lebensversicherungen<small>Garantie, Überschüsse, Auszahlungsoptionen</small></span></div>
+<div class="row"><span>Destatis-Kohortensterbetafeln und Bundesbank-Zinsstruktur<small>ersetzen die Platzhalter in Parameter</small></span></div>
+<div class="row"><span>DRV-Rentenrechner und unabhängiger Versicherungsmathematiker<small>Gegenprobe des Barwerts</small></span></div></div>
+<div class="card"><h3>Offene Annahmen</h3><div class="sub">Zahlungen jährlich am Jahresende (Stichtag-Jahr = t 0); Steuersatz aus dem Referenzjahr in heutigen Euro für alle Jahre; Kirchensteuer und Soli fehlen; Einmalzahlungen werden nicht mit der Überlebenswahrscheinlichkeit gewichtet; Sterbetafel und Zinskurve sind Platzhalter; Hinterbliebenenrenten und Riester-Zulagen sind nicht berechnet; Anpassung von A03 mit 2,0 % ist eine Annahme.</div></div>`}
+function rente(){const tb=`<div class="tabs">${[['ue','Übersicht'],['an','Ansprüche'],['pk','PKV'],['pe','Pension'],['se','Sensitivität'],['pa','Parameter'],['pr','Prüfung']].map(([k,n])=>`<button class="${(rsub==k||(rsub=='fo'&&k=='an'))?'on':''}" style="flex:1 1 22%" onclick="rsub='${k}';draw()">${n}</button>`).join('')}</div>`;
+const b={ue:rUe,an:rAn,fo:rFo,pk:rPk,pe:rPe,se:rSe,pa:rPa,pr:rPr}[rsub]();return tb+b}
 function bil(){const g=t=>P().filter(p=>p.typ==t).sort((a,b)=>b.wert-a.wert).map(p=>`<div class="row" onclick="edit=${p.id};tab='form';draw()"><div>${p.name}<small>${p.klasse} · ${p.owner} · ${p.liq} · ${p.datum}</small></div><b>${t=='p'?'−':''}${f(p.wert)}</b></div>`).join('')||'<div class="sub">Keine Einträge</div>';
 const k=kpi();return`<button class="btn" style="margin:0 0 12px" onclick="edit=null;tab='form';draw()">+ Neue Position</button><div class="card"><h3>Aktiva · ${f(k.A)}</h3>${g('a')}</div><div class="card"><h3>Passiva · ${f(k.L)}</h3>${g('p')}</div>
 <div class="card"><div class="row tot"><span>Nettovermögen</span><span>${f(k.N)}</span></div></div>`}
@@ -226,8 +431,8 @@ let g='';[1,.75,.5,.25,0].forEach(l=>{const y=Y(mx*l);
 g+=`<line x1="${ML}" x2="${ML+pw}" y1="${y}" y2="${y}" stroke="${l==0?'#1a9b6c':'#e3e7ec'}" stroke-width="${l==0?2:1}"/>
 <text x="${ML-5}" y="${y+3}" text-anchor="end" font-size="9" fill="${l==0?'#1a9b6c':'#6b7785'}" ${l==0?'font-weight="700"':''}>${eur(mx*l)}</text>
 <text x="${ML+pw+5}" y="${y+3}" font-size="9" fill="${l==0?'#1a9b6c':'#6b7785'}" ${l==0?'font-weight="700"':''}>${Math.round((1-l)*100)} %</text>`});
-const yrs=(n-1)/12,stp=yrs>30?10:yrs>15?5:yrs>8?2:1;let xt='';
-for(let y=0;y<=yrs+0.001;y+=stp){const m=y*12;xt+=`<line x1="${X(m)}" x2="${X(m)}" y1="${MT+ph}" y2="${MT+ph+4}" stroke="#6b7785"/><text x="${X(m)}" y="${MT+ph+15}" text-anchor="middle" font-size="9" fill="#6b7785">${addM(c.st,m).getFullYear()}</text>`}
+const yrs_=(n-1)/12,stp=yrs_>30?10:yrs_>15?5:yrs_>8?2:1;let xt='';
+for(let y=0;y<=yrs_+0.001;y+=stp){const m=y*12;xt+=`<line x1="${X(m)}" x2="${X(m)}" y1="${MT+ph}" y2="${MT+ph+4}" stroke="#6b7785"/><text x="${X(m)}" y="${MT+ph+15}" text-anchor="middle" font-size="9" fill="#6b7785">${addM(c.st,m).getFullYear()}</text>`}
 const step=Math.max(1,Math.floor(n/80));const pts=[];for(let m=0;m<n;m+=step)pts.push(`${X(m)},${Y(r[m])}`);pts.push(`${X(n-1)},${Y(r[n-1])}`);
 const area=`${X(0)},${Y(0)} ${pts.join(' ')} ${X(n-1)},${Y(0)}`;
 let mk='';
@@ -278,12 +483,12 @@ function zuk(){const tb=`<div class="tabs">${[['sz','Szenarien'],['st','Stresste
 const A=S.ann,L=P();
 if(!L.length)return tb+'<div class="card sub">Noch keine Daten.</div>';
 if(zsub=='sz'){const R=SC.map(([n,m,c])=>({n,c,...project(m,L)}));const Y=A.years;
-const yrs=[...new Set([5,10,20,Y].filter(y=>y<=Y&&y>0))].sort((a,b)=>a-b);
+const yrs_=[...new Set([5,10,20,Y].filter(y=>y<=Y&&y>0))].sort((a,b)=>a-b);
 return tb+`<div class="card"><h3>Nettovermögen real (Kaufkraft heute)</h3>${lineChart(R.map(r=>({n:r.n,c:r.c,v:r.real})),Y)}</div>
 <div class="card"><table><tr><th>Jahr</th>${R.map(r=>`<th>${r.n}</th>`).join('')}</tr>
 <tr><td>Heute</td>${R.map(r=>`<td>${f(r.real[0])}</td>`).join('')}</tr>
-${yrs.map(y=>`<tr><td>+${y} J.</td>${R.map(r=>`<td>${f(r.real[y])}</td>`).join('')}</tr>`).join('')}</table>
-<div class="sub" style="margin-top:8px">Renditen sind nominal eingegeben; die Anzeige wird danach durch (1+Inflation)^Jahre geteilt. Beispiel: 7 % nominal bei 2 % Inflation ≈ ${(realR(.07,A.infl)*100).toFixed(1).replace('.',',')} % real (nicht 9 %). Szenarien verschieben Aktien, ETFs, Immobilien, Krypto, Gold um ±2 Prozentpunkte. Kredite laufen nach ihrem Tilgungsplan. Ohne Steuern, Kosten, Renten/Pensionen.</div></div>`}
+${yrs_.map(y=>`<tr><td>+${y} J.</td>${R.map(r=>`<td>${f(r.real[y])}</td>`).join('')}</tr>`).join('')}</table>
+<div class="sub" style="margin-top:8px">Renditen sind nominal eingegeben; die Anzeige wird danach durch (1+Inflation)^Jahre geteilt. Beispiel: 7 % nominal bei 2 % Inflation ≈ ${(realR(.07,A.infl)*100).toFixed(1).replace('.',',')} % real (nicht 9 %). Szenarien verschieben Aktien, ETFs, Immobilien, Krypto, Gold um ±2 Prozentpunkte. Kredite laufen nach ihrem Tilgungsplan. Ohne Steuern, Kosten, Renten/Pensionen (siehe Reiter Rente).</div></div>`}
 if(zsub=='st'){const r=stress(stn,L),sh=STR[stn],d=r.na-r.nb;
 const zs=L.filter(p=>p.typ=='p').map(p=>({p,c:ci(p)})).filter(x=>x.c.has&&x.c.s.ok&&x.c.mb!=null&&x.c.mb>=0&&x.c.mb<x.c.s.n).map(x=>({n:x.p.name,m:pmtFor(x.c.s.rest[x.c.mb],+x.p.zins+3,x.c.s.n-x.c.mb)-(+x.p.rate)}));
 return tb+`<div class="tabs" style="flex-wrap:wrap">${Object.keys(STR).map(k=>`<button style="flex:1 1 45%" class="${stn==k?'on':''}" onclick="stn='${k}';draw()">${k}</button>`).join('')}</div>
@@ -330,15 +535,14 @@ function dat(){return`<div class="card"><h3>Sicherheit</h3><div class="sub">Date
 <button class="btn" onclick="lockNow()">Jetzt sperren</button>
 <label>Neues Passwort</label><input id="np" type="password" autocomplete="new-password"><label>Wiederholen</label><input id="np2" type="password" autocomplete="new-password">
 <button class="btn s" onclick="chpw()">Passwort ändern</button></div>
-<div class="card"><h3>Backup</h3><div class="sub">Das verschlüsselte Backup lässt sich nur mit dem Passwort öffnen, das beim Export galt.</div>
+<div class="card"><h3>Backup</h3><div class="sub">Das verschlüsselte Backup lässt sich nur mit dem Passwort öffnen, das beim Export galt. Es enthält auch das Modul Ansprüche.</div>
 <button class="btn" onclick="ex(false)">Verschlüsseltes Backup exportieren</button>
 <button class="btn s" onclick="document.getElementById('im').click()">Backup importieren</button>
 <input type="file" id="im" hidden accept=".json" onchange="im(event)">
 <button class="btn s" onclick="ex(true)">Klartext-Export (Vorsicht)</button>
-<button class="btn d" onclick="wipe()">Alle Daten löschen</button></div>
-<div class="card"><h3>Modul Ansprüche</h3><div class="sub">Renten und Pensionen: noch nicht aktiv (Erweiterung vorgesehen).</div></div>`}
-const T={home:['Start',home],bil:['Bilanz',bil],alloc:['Struktur',alloc],kred:['Kredit',kred],zuk:['Zukunft',zuk],dat:['Daten',dat],form:['Neu',form]};
-const NAV=['home','bil','alloc','kred','zuk','dat'];
+<button class="btn d" onclick="wipe()">Alle Daten löschen</button></div>`}
+const T={home:['Start',home],bil:['Bilanz',bil],alloc:['Struktur',alloc],kred:['Kredit',kred],zuk:['Zukunft',zuk],rent:['Rente',rente],dat:['Daten',dat],form:['Neu',form]};
+const NAV=['home','bil','alloc','kred','zuk','rent','dat'];
 function draw(){if(!S)return;document.getElementById('own').innerHTML=OW.map(o=>`<button class="${o==own?'on':''}" onclick="own='${o}';cred=null;draw()">${o}</button>`).join('');
 document.getElementById('nav').innerHTML=NAV.map(k=>`<button class="${tab==k||(tab=='form'&&k=='bil')?'on':''}" onclick="${k=='kred'?'cred=null;':''}tab='${k}';draw()">${T[k][0]}</button>`).join('');
 document.getElementById('v').innerHTML=T[tab][1]();window.scrollTo(0,0)}

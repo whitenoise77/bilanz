@@ -376,7 +376,7 @@ function rPa(){const C=S.cl,Pa=C.par,T=Pa.tarif;const sz=(n)=>['zins','anp','ste
 const e67=['Sascha','Janina'].map(n=>{const l=[1e5];for(let a=0;a<110;a++)l.push(l[a]*(1-Math.min(1,(C.qx[n][a]||0))));let s=0;for(let a=68;a<=110;a++)s+=l[a];return n+' '+(s/l[67]).toFixed(1).replace('.',',')+' J.'}).join(' | ');
 return`<div class="card"><h3>Personen</h3><div class="two">${inp('persons.Sascha.gj','Geburtsjahr Sascha',C.persons.Sascha.gj)}${sel('persons.Sascha.sex','Geschlecht Sascha',C.persons.Sascha.sex,['m','w'])}${inp('persons.Sascha.ag','Altersgrenze Sascha',C.persons.Sascha.ag)}<div></div>
 ${inp('persons.Janina.gj','Geburtsjahr Janina',C.persons.Janina.gj)}${sel('persons.Janina.sex','Geschlecht Janina',C.persons.Janina.sex,['m','w'])}${inp('persons.Janina.ag','Altersgrenze Janina',C.persons.Janina.ag)}</div>
-<div class="sub" style="margin-top:6px">Beginnjahr = Geburtsjahr + Altersgrenze (Annahme). Abweichung je Anspruch im Anspruchsformular. Die Tafelspalte (m/w) folgt der Person, nicht dem Geschlecht.</div></div>
+<button class="btn" onclick="saveF()">Personen speichern</button><div class="sub" style="margin-top:6px">Änderungen werden beim Verlassen des Feldes automatisch gespeichert. Beginnjahr = Geburtsjahr + Altersgrenze (Annahme). Abweichung je Anspruch im Anspruchsformular. Die Tafelspalte (m/w) folgt der Person, nicht dem Geschlecht.</div></div>
 <div class="card"><h3>Allgemein</h3><div class="two">${inp('par.stj','Stichtag-Jahr (leer = laufendes Jahr)',Pa.stj)}${sel('par.veranl','Veranlagung',Pa.veranl,['Zusammen','Getrennt'])}${inp('par.maxAge','Maximalalter Tafel',Pa.maxAge)}${inp('par.abz','Anteil PKV/PV als Abzug % ',Pa.abz)}
 ${inp('par.gA','Zinsaufschlag Klasse G (garantiert) %',Pa.gA)}${inp('par.sA','Zinsaufschlag Klasse S (gesetzlich) %',Pa.sA)}${inp('par.pA','Zinsaufschlag Klasse P (prognostiziert) %',Pa.pA)}<div></div>
 ${inp('par.zus','DRV-Zuschuss PKV (Anteil Bruttorente) %',Pa.zus)}${inp('par.deck','Zuschuss-Deckel (Anteil KV-Beitrag) %',Pa.deck)}${inp('par.beih','Beihilfesatz Janina im Ruhestand (Info) %',Pa.beih)}<div></div>
@@ -546,6 +546,7 @@ const NAV=['home','bil','alloc','kred','zuk','rent','dat'];
 function draw(){if(!S)return;document.getElementById('own').innerHTML=OW.map(o=>`<button class="${o==own?'on':''}" onclick="own='${o}';cred=null;draw()">${o}</button>`).join('');
 document.getElementById('nav').innerHTML=NAV.map(k=>`<button class="${tab==k||(tab=='form'&&k=='bil')?'on':''}" onclick="${k=='kred'?'cred=null;':''}tab='${k}';draw()">${T[k][0]}</button>`).join('');
 document.getElementById('v').innerHTML=T[tab][1]();window.scrollTo(0,0)}
+document.addEventListener('change',e=>{const el=e.target;if(!S||!el||!el.dataset||!el.dataset.p)return;let v=el.value;if(el.dataset.t=='n')v=v===''?'':parseFloat(String(v).replace(',','.'));if(el.dataset.t=='b')v=el.checked;if(typeof v=='number'&&isNaN(v))v='';try{setP(S.cl,el.dataset.p,v);save()}catch(x){}});
 async function boot(){if(!window.crypto||!crypto.subtle||!window.indexedDB){document.body.classList.add('locked');document.getElementById('lock').innerHTML='<div class="card" style="margin:0 14px">Sicherer Speicher nicht verfügbar. Bitte die Seite über HTTPS öffnen.</div>';return}
 try{META=(await idbGet('meta'))||null}catch(e){META=null}
 lockUI('');
